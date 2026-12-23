@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ETERNAL SLAYER — Prototype Phase 1</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="protocolWarning" class="banner banner-warning hidden" role="alert">
+    <strong>File dibuka langsung (file://).</strong> Browser memblokir game jika dibuka lewat klik dua kali langsung. Jalankan lewat server lokal sederhana atau unggah folder ini ke Cloudflare Pages sesuai panduan.
+  </div>
+
+  <div id="storageWarning" class="banner banner-warning hidden" role="alert"></div>
+
+  <header class="app-header">
+    <div class="brand-group">
+      <h1 class="app-title">ETERNAL SLAYER</h1>
+      <p id="areaLabel" class="app-subtitle">Area: Padang Abu — Tingkat 1</p>
+    </div>
+    <div class="header-badges">
+      <span id="fpsBadge" class="badge badge-info">Target: 60 FPS</span>
+      <span id="saveBadge" class="badge badge-ok">Memuat...</span>
+    </div>
+  </header>
+
+  <main class="layout-grid">
+    <!-- Kolom Kiri / Atas: Arena Tempur & Kontrol Boss -->
+    <section class="panel arena-panel" aria-label="Arena Pertarungan">
+      <div class="arena-top-bar">
+        <span id="combatModeLabel" class="mode-pill mode-normal">Farming Normal</span>
+        <span id="waveLabel" class="wave-text">Gelombang: 0 / 5</span>
+      </div>
+
+      <div id="bossTimerWrap" class="boss-timer-wrap hidden" aria-live="polite">
+        <div class="boss-timer-header">
+          <span id="bossNameLabel">Boss: Raja Batu</span>
+          <span id="bossTimerText">30.0 dtk</span>
+        </div>
+        <div class="bar-track bar-track-sm">
+          <div id="bossTimerBar" class="bar-fill bar-boss-timer" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <div class="arena-frame">
+        <canvas id="battleCanvas" width="640" height="280"></canvas>
+      </div>
+
+      <div class="arena-controls">
+        <button id="btnChallengeBoss" type="button" class="btn btn-primary">
+          Lawan Boss
+        </button>
+        <button id="btnToggleAutoRetry" type="button" class="btn btn-toggle is-on" aria-pressed="true">
+          Auto-Retry Boss: ON
+        </button>
+      </div>
+
+      <div class="sub-panel">
+        <h2 class="section-title">Log Pertarungan</h2>
+        <ul id="combatLog" class="log-list" aria-live="polite"></ul>
+      </div>
+    </section>
+
+    <!-- Kolom Kanan / Bawah: Status Karakter & Equipment -->
+    <section class="side-stack">
+      <div class="panel">
+        <div class="panel-header-row">
+          <h2 class="section-title">Status Karakter</h2>
+          <span id="levelBadge" class="badge badge-level">Level 1</span>
+        </div>
+
+        <div class="exp-block">
+          <div class="exp-row">
+            <span>EXP</span>
+            <span id="expText">0 / 50</span>
+          </div>
+          <div class="bar-track">
+            <div id="expBar" class="bar-fill bar-exp" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="currency-row">
+          <span class="currency-label">Gold</span>
+          <strong id="goldText" class="gold-value">0</strong>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">HP</span>
+            <strong id="statHp" class="stat-value">132 / 132</strong>
+            <small id="statHpBonus" class="stat-bonus">+12 dari senjata</small>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ATK</span>
+            <strong id="statAtk" class="stat-value">18</strong>
+            <small id="statAtkBonus" class="stat-bonus">+3 dari senjata</small>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">DEF</span>
+            <strong id="statDef" class="stat-value">6</strong>
+            <small id="statDefBonus" class="stat-bonus">+1 dari senjata</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header-row">
+          <h2 class="section-title">Equipment (Senjata)</h2>
+          <span id="weaponRarityBadge" class="rarity-badge rarity-common">Common</span>
+        </div>
+
+        <div id="weaponCard" class="weapon-card rarity-border-common">
+          <div class="weapon-title-row">
+            <strong id="weaponName">Pedang Kayu</strong>
+            <span id="weaponTier" class="weapon-tier">Tk. 1</span>
+          </div>
+          <div id="weaponAttrs" class="weapon-attrs">ATK +3 • DEF +1 • HP +12</div>
+          <div class="weapon-score-row">
+            <span>Skor Kekuatan</span>
+            <strong id="weaponScore">13.4</strong>
+          </div>
+        </div>
+
+        <div id="lastDropInfo" class="drop-banner">
+          Belum ada drop senjata baru. Kalahkan monster atau Boss untuk mendapatkan senjata.
+        </div>
+
+        <h3 class="mini-title">Riwayat Drop Terakhir</h3>
+        <ul id="dropHistory" class="drop-history"></ul>
+      </div>
+
+      <div class="panel footer-panel">
+        <p class="muted-note">
+          Penyimpanan lokal: IndexedDB • Hadiah offline maks 12 jam (efisiensi 80%).
+        </p>
+        <button id="btnResetSave" type="button" class="btn btn-danger-outline">
+          Reset Data Lokal
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Hadiah Offline -->
+  <div id="offlineModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="offlineModalTitle">
+    <div class="modal-card">
+      <h2 id="offlineModalTitle" class="modal-title">Hadiah Offline</h2>
+      <p class="modal-subtitle">Pendapatan dihitung dari farming normal saat kamu sedang pergi.</p>
+
+      <div class="offline-grid">
+        <div class="offline-item">
+          <span>Area / Tingkat</span>
+          <strong id="offStage">-</strong>
+        </div>
+        <div class="offline-item">
+          <span>Durasi Pergi</span>
+          <strong id="offRawDuration">-</strong>
+        </div>
+        <div class="offline-item">
+          <span>Durasi Dihitung</span>
+          <strong id="offCappedDuration">-</strong>
+        </div>
+        <div class="offline-item">
+          <span>Efisiensi</span>
+          <strong id="offEfficiency">80%</strong>
+        </div>
+        <div class="offline-item">
+          <span>Estimasi Kill</span>
+          <strong id="offKills">0</strong>
+        </div>
+        <div class="offline-item highlight-exp">
+          <span>EXP Didapat</span>
+          <strong id="offExp">+0</strong>
+        </div>
+        <div class="offline-item highlight-gold">
+          <span>Gold Didapat</span>
+          <strong id="offGold">+0</strong>
+        </div>
+      </div>
+
+      <p id="offCapNotice" class="muted-note hidden">
+        Durasi offline melewati batas maksimum 12 jam, sehingga yang dihitung tepat 12 jam.
+      </p>
+
+      <button id="btnClaimOffline" type="button" class="btn btn-primary btn-block">
+        Klaim Hadiah
+      </button>
+    </div>
+  </div>
+
+  <script>
+    if (window.location.protocol === 'file:') {
+      var warn = document.getElementById('protocolWarning');
+      if (warn) warn.classList.remove('hidden');
+    }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
