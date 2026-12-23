@@ -126,7 +126,11 @@ class EternalSlayerApp {
     }
 
     const effective = getEffectivePlayerStats(this.state.player.level, this.state.equipment.weapon);
-    if (this.state.player.currentHp <= 0 || this.state.player.currentHp > effective.maxHp) {
+    if (
+      !Number.isFinite(Number(this.state.player.currentHp))
+      || this.state.player.currentHp <= 0
+      || this.state.player.currentHp > effective.maxHp
+    ) {
       this.state.player.currentHp = effective.maxHp;
     }
   }
@@ -305,13 +309,17 @@ class EternalSlayerApp {
     const compare = evaluateAutoEquip(this.state.equipment.weapon, candidate);
 
     if (compare.shouldEquip) {
-      const prevHpBonus = this.state.equipment.weapon.hpBonus || 0;
-      const hpBonusDiff = Math.max(0, candidate.hpBonus - prevHpBonus);
+      const prevStats = getEffectivePlayerStats(this.state.player.level, this.state.equipment.weapon);
       this.state.equipment.weapon = candidate;
       const updatedStats = getEffectivePlayerStats(this.state.player.level, candidate);
+      const maxHpDiff = Math.max(0, updatedStats.maxHp - prevStats.maxHp);
+      const rawCurrentHp = Number(this.state.player.currentHp);
+      const safeCurrentHp = Number.isFinite(rawCurrentHp)
+        ? Math.max(0, Math.floor(rawCurrentHp))
+        : updatedStats.maxHp;
       this.state.player.currentHp = Math.min(
         updatedStats.maxHp,
-        this.state.player.currentHp + hpBonusDiff
+        safeCurrentHp + maxHpDiff
       );
       this.lastDropBanner = {
         equipped: true,
