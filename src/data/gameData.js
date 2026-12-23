@@ -169,8 +169,13 @@ export const SAVE_CONFIG = Object.freeze({
   heartbeatSaveMs: 15000,
 });
 
+/**
+ * Catatan PM: maxStage = 10.000 adalah BATAS SEMENTARA khusus Phase 1.
+ * Target jangka panjang proyek tetap 100.000 stage prosedural
+ * (membutuhkan utilitas BigNumber/scaling bertahap sebelum melampaui batas float64).
+ */
 export const VALIDATION_LIMITS = Object.freeze({
-  maxStage: 10000,
+  maxStage: 10000, // Batas sementara Phase 1 (target jangka panjang: 100.000 stage prosedural)
   maxLevel: 10000,
   maxCurrency: 1e30,
   maxWeaponStat: 1e20,
