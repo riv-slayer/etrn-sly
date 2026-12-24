@@ -251,6 +251,12 @@ function sanitizePendingOffline(raw) {
     estimatedKills: Math.max(0, estimatedKills),
     expGained: clampCurrency(expGained),
     goldGained: clampCurrency(goldGained),
+    startingHp: Number.isFinite(raw.startingHp) && raw.startingHp > 0
+      ? Math.floor(raw.startingHp)
+      : null,
+    endingHp: Number.isFinite(raw.endingHp) && raw.endingHp > 0
+      ? Math.floor(raw.endingHp)
+      : null,
     calculatedAt: isValidTimestamp(raw.calculatedAt) ? Math.floor(Number(raw.calculatedAt)) : Date.now(),
   };
 }

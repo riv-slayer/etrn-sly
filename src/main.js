@@ -103,11 +103,27 @@ class EternalSlayerApp {
       this.state = sanitizeSaveState(loadResult.data, nowMs);
       this.addLog('info', `Progres dimuat (Level ${this.state.player.level}, Tingkat ${this.state.progress.stage}).`);
 
-      if (this.state.pendingOffline) {
+      // Pending reward dari versi lama belum memiliki hasil survivability (endingHp).
+      // Hitung ulang memakai durasi & HP logout yang tersimpan agar tidak melewati aturan Batch 2.
+      const hasValidatedPending = this.state.pendingOffline
+        && Number.isFinite(this.state.pendingOffline.endingHp)
+        && this.state.pendingOffline.endingHp > 0;
+
+      if (hasValidatedPending) {
         this.pausedForOfflineModal = true;
         this.ui.showOfflineModal(this.state.pendingOffline);
       } else {
-        const offlineReward = calculateOfflineEarnings(this.state, nowMs);
+        const offlineInput = {
+          ...this.state,
+          lastActiveAt: this.state.pendingOffline
+            ? nowMs - (this.state.pendingOffline.rawSeconds * 1000)
+            : loadResult.data.lastActiveAt,
+          player: {
+            ...this.state.player,
+            currentHp: loadResult.data.player?.currentHp,
+          },
+        };
+        const offlineReward = calculateOfflineEarnings(offlineInput, nowMs);
         if (offlineReward.eligible) {
           this.state.pendingOffline = offlineReward;
           this.state.lastActiveAt = nowMs;
@@ -115,6 +131,12 @@ class EternalSlayerApp {
           await this.persistNow(false);
           this.ui.showOfflineModal(offlineReward);
         } else {
+          this.state.pendingOffline = null;
+          if (offlineReward.reason === 'SURVIVABILITY_TOO_LOW') {
+            this.addLog('info', 'Hadiah offline tidak diberikan: karakter diproyeksikan kalah saat farming normal.');
+          } else if (offlineReward.reason === 'INVALID_PLAYER_HP') {
+            this.addLog('info', 'Hadiah offline tidak diberikan: data HP saat logout tidak valid.');
+          }
           this.state.lastActiveAt = nowMs;
           await this.persistNow(false);
         }
@@ -383,6 +405,8 @@ class EternalSlayerApp {
     const effective = getEffectivePlayerStats(this.state.player.level, this.state.equipment.weapon);
     if (levelResult.levelsGained > 0) {
       this.state.player.currentHp = effective.maxHp;
+    } else if (Number.isFinite(reward.endingHp) && reward.endingHp > 0) {
+      this.state.player.currentHp = Math.min(effective.maxHp, Math.floor(reward.endingHp));
     }
 
     this.addLog(

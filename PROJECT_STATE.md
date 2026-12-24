@@ -1,16 +1,38 @@
 # ETERNAL SLAYER — PROJECT_STATE.md
 
-- **Versi Proyek:** Phase 1 — Batch 1 V2 (Data Integrity & IndexedDB Recovery — PO Functional Test Passed)
+- **Versi Proyek:** Phase 1 — Batch 2 (Offline Earnings — Implementasi Kandidat, menunggu review PM & uji PO)
 - **Tanggal Pembaruan:** 2026-12-24 (WIB)
 - **Paket Aktif:** `eternal-slayer-phase1-batch1-v2.zip` (12 file produksi; `37.682 bytes` terkompresi / `131.255 bytes` tidak terkompresi; SHA-256 `530a657ab282b357c23acddeae2e1ee0406b56489eeaa0d12c0a8b804bba83e9`; CRC `PASS`)
 - **Skema Save (`SCHEMA_VERSION`):** `1` (IndexedDB `eternal_slayer_db`, store `save_state`, key `primary_save`)
-- **Status Gate:** **Batch 1 V2 LULUS PO functional test** (pengujian alur fungsional normal di browser). Pengujian skenario **recovery IndexedDB, corruption, `future_schema`, timeout, dan blocked database** serta eksekusi `test-db-open.mjs` masih **`BELUM DIUJI`**. **Batch 2 belum dimulai.**
+- **Status Gate:** Batch 1 V2 lulus uji fungsional normal PO (7/7); jalur recovery/error Batch 1 masih belum diuji. Batch 2 sudah diimplementasikan pada branch `feature/batch-2-offline-earnings`, tetapi **BELUM DISETUJUI PM** dan **BELUM DIUJI PO di browser**.
 - **Target Biaya Operasional:** Rp0 (HTML/CSS/Native ES Modules tanpa bundler; siap Cloudflare Pages Free).
 - **Status Pengujian:**
-  - **PO Functional Test (alur normal browser):** `LULUS` (7/7 poin)
-  - **Pengujian recovery IndexedDB, corruption, timeout, & blocked database:** `BELUM DIUJI`
-  - **Skrip uji otomatis (`test-db-open.mjs` / Node.js):** `BELUM DIUJI` (sandbox tidak memiliki Node.js, Deno, Bun, QuickJS, maupun browser; belum ada laporan eksekusi lokal dari PO)
+  - **Batch 1 PO Functional Test:** `LULUS` (7/7 poin)
+  - **Batch 1 recovery IndexedDB, corruption, timeout, & blocked database:** `BELUM DIUJI`
+  - **Batch 2 unit tests:** `LULUS` (10/10 dengan Node.js 22 pada workspace isolasi yang memuat implementasi offline/combat/progression dan fixture konfigurasi)
+  - **Batch 2 integrasi penuh di browser:** `BELUM DIUJI`
+  - **Batch 2 PM review Gemini 2:** `MENUNGGU`
+  - **Batch 2 PO acceptance:** `MENUNGGU`
 - **Catatan Sinkronisasi Dokumen:** Pembaruan `PROJECT_STATE.md` ini dibuat **tanpa mengubah kode** dan **belum dikemas ulang** ke dalam ZIP baru. Salinan `PROJECT_STATE.md` di dalam `eternal-slayer-phase1-batch1-v2.zip` masih snapshot pengemasan sebelumnya (`8.179 bytes`, CRC `fb395b2f`).
+
+
+## Phase 1 — Batch 2 Offline Earnings (Kandidat Implementasi)
+
+- **Branch kerja:** `feature/batch-2-offline-earnings` (dibuat dari `main`; `main` tidak diubah).
+- **Status:** Implementasi kandidat selesai pada branch; belum ada merge/PR ke `main`.
+- **File diubah:** `src/core/offline.js`, `src/core/combat.js`, `src/main.js`, `src/core/progression.js`.
+- **File uji/CI:** `test/offline.test.mjs`, `.github/workflows/batch2-offline-tests.yml`.
+- **Perilaku yang diterapkan:**
+  1. Cap waktu offline 12 jam dan efisiensi 80%.
+  2. Simulasi event serangan normal menggunakan urutan aktif: serangan pemain diproses lebih dulu, offset awal pemain 0,2 detik dan monster 0,5 detik, serta respawn 0,65 detik.
+  3. HP aktual dari save mentah divalidasi sebelum sanitasi; nilai hilang/null/string/boolean/object/non-finite/negatif ditolak sebagai `INVALID_PLAYER_HP`; HP 0 ditolak sebagai `SURVIVABILITY_TOO_LOW`.
+  4. Simulasi menghitung damage monster, jumlah hit, heal `killHealRatio`, serta menghentikan reward jika HP habis sebelum durasi efektif selesai.
+  5. Reward menyimpan `endingHp`; saat diklaim HP akhir simulasi diterapkan (kecuali level-up yang memulihkan HP penuh).
+  6. Pending reward dari versi lama yang belum memiliki `endingHp` dihitung ulang agar tidak melewati aturan survivability baru.
+  7. Offset awal combat aktif tidak diubah.
+- **Hasil unit test:** 10/10 lulus pada Node.js 22 di workspace uji lokal terisolasi. Pengujian ini belum menggantikan uji integrasi browser terhadap seluruh ZIP produksi.
+- **Asumsi konservatif:** Simulasi memakai level, senjata, dan stage saat logout sepanjang interval; simulasi belum memodelkan level-up atau weapon drop yang mungkin terjadi selama offline. Ini harus ditinjau Gemini 2 sebelum approval.
+- **Belum dilakukan:** uji browser PO, review independen Gemini 2, verifikasi seluruh alur startup/claim lintas sesi, dan pengemasan ZIP produksi.
 
 ## Struktur File (12 File Produksi)
 
@@ -52,7 +74,7 @@ eternal-slayer/
    - Tidak memberikan reward penuh 12 jam jika karakter diproyeksikan mati selama periode tersebut.
 3. **Urutan Batch:**
    - **Batch 1:** Data integrity dan IndexedDB (**Batch 1 V2 LULUS PO functional test** untuk alur normal; skenario recovery/corruption/timeout/blocked & `test-db-open.mjs` masih **`BELUM DIUJI`**; menunggu keputusan PM untuk penutupan penuh atau pembukaan Batch 2).
-   - **Batch 2:** Offline Earnings (**belum dimulai**).
+   - **Batch 2:** Offline Earnings (**implementasi kandidat pada branch; menunggu review PM & uji PO**).
    - **Batch 3:** Scaling (`maxStage: 120`, `maxLevel: 150`) dan UI cleanup (**belum dimulai**).
    - **Batch 4:** Verifikasi dan unit test (**belum dimulai**).
 
@@ -123,6 +145,7 @@ eternal-slayer/
 
 ## Riwayat Perubahan (Changelog)
 
+- **2026-12-24 — Phase 1 Batch 2 (implementasi kandidat):** Menambahkan simulasi survivability offline, validasi HP mentah, penyelarasan offset combat, persistensi ending HP, revalidasi pending reward lama, 10 unit test, dan workflow CI pada branch `feature/batch-2-offline-earnings`. `main` tidak diubah. Unit test lokal terisolasi 10/10 lulus; review Gemini 2 dan uji PO browser masih menunggu.
 - **2026-12-24 — Update `PROJECT_STATE.md` (Batch 1 V2 LULUS PO Functional Test):** Mencatat hasil pengujian browser PO pada `eternal-slayer-phase1-batch1-v2.zip` — seluruh 7 poin fungsional normal (buka game, load save lama, idle reward 12 jam muncul & diklaim, auto-combat, gold/EXP/stage/equipment, tutup-buka browser, persistensi progres terakhir) berstatus `LULUS`. Menegaskan pengujian recovery IndexedDB, corruption, `future_schema`, timeout, blocked database, dan `test-db-open.mjs` masih `BELUM DIUJI`. Memperbarui status pengemasan ZIP v2 (12 file, CRC `PASS`, `db.js` `21.024 bytes`). Tidak ada kode yang diubah dan Batch 2 belum dimulai.
 - **2026-12-24 — Phase 1 Batch 1 V2 Packaging:** Mengemas ulang `eternal-slayer-phase1-batch1-v2.zip` (12 file, `37.682 bytes` terkompresi / `131.255 bytes` tidak terkompresi, CRC `PASS`) dari baseline Batch 1 dengan mengganti `src/storage/db.js` (`21.024 bytes`) dan `PROJECT_STATE.md` (`8.179 bytes`), serta menyediakan `test-db-open-batch1-v2.mjs` (`15.817 bytes`) di luar ZIP. 10 file baseline lain terverifikasi identik byte-for-byte.
 - **2026-12-24 — Phase 1 Batch 1 Review Finding Fix (Kode selesai, `BELUM DIUJI` runtime):** Memperbaiki TDZ `openPromise` pada `openDatabase()` di `src/storage/db.js`, menambah cek `window.indexedDB !== undefined`, guard pesan error sinkron & request valid, serta memindahkan penjadwalan `setTimeout` ke setelah pemasangan listener. Menyediakan skrip uji mandiri `test-db-open.mjs` (terpisah dari 12 file). Update `PROJECT_STATE.md`. Tidak ada file lain yang diubah. Batch 2 belum dimulai.
