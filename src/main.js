@@ -103,15 +103,21 @@ class EternalSlayerApp {
       this.state = sanitizeSaveState(loadResult.data, nowMs);
       this.addLog('info', `Progres dimuat (Level ${this.state.player.level}, Tingkat ${this.state.progress.stage}).`);
 
-      if (this.state.pendingOffline) {
+      // Pending reward dari versi lama belum memiliki hasil survivability (endingHp).
+      // Hitung ulang memakai durasi & HP logout yang tersimpan agar tidak melewati aturan Batch 2.
+      const hasValidatedPending = this.state.pendingOffline
+        && Number.isFinite(this.state.pendingOffline.endingHp)
+        && this.state.pendingOffline.endingHp > 0;
+
+      if (hasValidatedPending) {
         this.pausedForOfflineModal = true;
         this.ui.showOfflineModal(this.state.pendingOffline);
       } else {
-        // Pakai state yang sudah disanitasi untuk stat/equipment, tetapi pertahankan
-        // HP mentah dari IndexedDB agar nilai invalid tidak diam-diam berubah menjadi Max HP.
         const offlineInput = {
           ...this.state,
-          lastActiveAt: loadResult.data.lastActiveAt,
+          lastActiveAt: this.state.pendingOffline
+            ? nowMs - (this.state.pendingOffline.rawSeconds * 1000)
+            : loadResult.data.lastActiveAt,
           player: {
             ...this.state.player,
             currentHp: loadResult.data.player?.currentHp,
@@ -125,6 +131,7 @@ class EternalSlayerApp {
           await this.persistNow(false);
           this.ui.showOfflineModal(offlineReward);
         } else {
+          this.state.pendingOffline = null;
           if (offlineReward.reason === 'SURVIVABILITY_TOO_LOW') {
             this.addLog('info', 'Hadiah offline tidak diberikan: karakter diproyeksikan kalah saat farming normal.');
           } else if (offlineReward.reason === 'INVALID_PLAYER_HP') {
