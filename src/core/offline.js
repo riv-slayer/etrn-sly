@@ -51,7 +51,6 @@ export function calculateOfflineEarnings(state, nowMs = Date.now()) {
   const monster = getEnemyStats(stage, false);
   const playerDamage = computeDamage(playerStats.atk, monster.def);
   const monsterDamage = computeDamage(monster.atk, playerStats.def);
-  const hitsNeeded = Math.max(1, Math.ceil(monster.maxHp / playerDamage));
   const cycleSeconds = estimateNormalCycleSeconds(playerStats, stage, INITIAL_PLAYER_ATTACK_TIMER);
 
   if (![monster.maxHp, monster.atk, monster.def, monster.exp, monster.gold,
