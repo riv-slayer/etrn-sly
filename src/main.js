@@ -107,7 +107,17 @@ class EternalSlayerApp {
         this.pausedForOfflineModal = true;
         this.ui.showOfflineModal(this.state.pendingOffline);
       } else {
-        const offlineReward = calculateOfflineEarnings(this.state, nowMs);
+        // Pakai state yang sudah disanitasi untuk stat/equipment, tetapi pertahankan
+        // HP mentah dari IndexedDB agar nilai invalid tidak diam-diam berubah menjadi Max HP.
+        const offlineInput = {
+          ...this.state,
+          lastActiveAt: loadResult.data.lastActiveAt,
+          player: {
+            ...this.state.player,
+            currentHp: loadResult.data.player?.currentHp,
+          },
+        };
+        const offlineReward = calculateOfflineEarnings(offlineInput, nowMs);
         if (offlineReward.eligible) {
           this.state.pendingOffline = offlineReward;
           this.state.lastActiveAt = nowMs;
@@ -115,6 +125,11 @@ class EternalSlayerApp {
           await this.persistNow(false);
           this.ui.showOfflineModal(offlineReward);
         } else {
+          if (offlineReward.reason === 'SURVIVABILITY_TOO_LOW') {
+            this.addLog('info', 'Hadiah offline tidak diberikan: karakter diproyeksikan kalah saat farming normal.');
+          } else if (offlineReward.reason === 'INVALID_PLAYER_HP') {
+            this.addLog('info', 'Hadiah offline tidak diberikan: data HP saat logout tidak valid.');
+          }
           this.state.lastActiveAt = nowMs;
           await this.persistNow(false);
         }
@@ -383,6 +398,8 @@ class EternalSlayerApp {
     const effective = getEffectivePlayerStats(this.state.player.level, this.state.equipment.weapon);
     if (levelResult.levelsGained > 0) {
       this.state.player.currentHp = effective.maxHp;
+    } else if (Number.isFinite(reward.endingHp) && reward.endingHp > 0) {
+      this.state.player.currentHp = Math.min(effective.maxHp, Math.floor(reward.endingHp));
     }
 
     this.addLog(
