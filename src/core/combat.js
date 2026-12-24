@@ -56,10 +56,13 @@ export function createEnemyInstance(stage, isBoss = false, randomFn = Math.rando
  * Menghitung durasi rata-rata (detik) untuk mengalahkan 1 monster normal + waktu respawn.
  * Menjamin perhitungan offline konsisten dengan kecepatan farming normal aktual.
  */
-export function estimateNormalCycleSeconds(playerStats, stage) {
+export function estimateNormalCycleSeconds(playerStats, stage, initialPlayerAttackTimer = 0) {
   const monster = getEnemyStats(stage, false);
   const dmgPerHit = computeDamage(playerStats.atk, monster.def);
   const hitsNeeded = Math.max(1, Math.ceil(monster.maxHp / dmgPerHit));
-  const combatTimeSec = hitsNeeded * PLAYER_CONFIG.attackIntervalSec;
+  const initialTimer = Number.isFinite(initialPlayerAttackTimer)
+    ? Math.max(0, Math.min(PLAYER_CONFIG.attackIntervalSec, initialPlayerAttackTimer))
+    : 0;
+  const combatTimeSec = (hitsNeeded * PLAYER_CONFIG.attackIntervalSec) - initialTimer;
   return combatTimeSec + COMBAT_CONFIG.respawnDelaySec;
 }
