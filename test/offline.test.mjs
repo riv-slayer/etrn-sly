@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateOfflineEarnings } from '../src/core/offline.js';
-import { createInitialState, getEffectivePlayerStats } from '../src/core/progression.js';
+import { createInitialState, getEffectivePlayerStats, sanitizeSaveState } from '../src/core/progression.js';
 
 const NOW = 1_800_000_000_000;
 
@@ -78,4 +78,20 @@ test('offline simulation does not alter the active-combat initial timers', async
   const noOffsetCycle = combatSource.estimateNormalCycleSeconds(playerStats, 1, 0);
   assert.ok(cycle < noOffsetCycle);
   assert.equal(cycle, noOffsetCycle - 0.2);
+});
+
+test('full HP is rejected when sustained farming would eventually kill the player', () => {
+  const result = calculateOfflineEarnings(makeState({ seconds: 3600, hp: 132, stage: 3 }), NOW);
+  assert.equal(result.eligible, false);
+  assert.equal(result.reason, 'SURVIVABILITY_TOO_LOW');
+});
+
+test('pending offline sanitization preserves the simulated ending HP', () => {
+  const state = makeState({ seconds: 30, hp: 132 });
+  const reward = calculateOfflineEarnings(state, NOW);
+  assert.equal(reward.eligible, true);
+  state.pendingOffline = reward;
+  const sanitized = sanitizeSaveState(state, NOW);
+  assert.equal(sanitized.pendingOffline.endingHp, reward.endingHp);
+  assert.equal(sanitized.pendingOffline.startingHp, reward.startingHp);
 });
